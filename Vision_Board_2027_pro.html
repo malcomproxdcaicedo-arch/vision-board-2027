@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <!-- Optimización PWA para iPhone (pantalla completa y barra integrada) -->
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Vision Board">
+  <meta name="theme-color" content="#F7F5F2">
+  <title>Vision Board 2027 &amp; Rutina Semanal</title>
+  <!-- Tipografías: Bagel Fat One (orgánica/bubble estilo logo SKIMS) + Plus Jakarta Sans + Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Inter:wght@300;400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #F7F5F2;
+      --card: #EDEAE4;
+      --line: rgba(59, 50, 44, 0.12);
+      --ink: #3B322C;
+      --soft: #9C8F84;
+      --done: #E3DDD3;
+      --champagne: #D8C9B8;
+      --glass-bg: rgba(247, 245, 242, 0.5);
+      --glass-border: rgba(255, 255, 255, 0.7);
+      --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 14px 40px rgba(59, 50, 44, 0.08);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* Paletas SKIMS intercambiables: Sienna / Cocoa y Onyx */
+    [data-theme="sienna"] {
+      color-scheme: dark;
+      --bg: #2A211C;
+      --card: #362B24;
+      --line: rgba(235, 224, 212, 0.14);
+      --ink: #F2EAE0;
+      --soft: #B5A394;
+      --done: #43352C;
+      --champagne: #C9B29B;
+      --glass-bg: rgba(42, 33, 28, 0.56);
+      --glass-border: rgba(255, 240, 224, 0.18);
+      --glass-shadow: inset 0 1px 0 rgba(255, 240, 224, 0.14), 0 18px 48px rgba(0, 0, 0, 0.32);
+    }
+    [data-theme="onyx"] {
+      color-scheme: dark;
+      --bg: #111111;
+      --card: #1C1C1E;
+      --line: rgba(255, 255, 255, 0.12);
+      --ink: #F5F5F7;
+      --soft: #9E9EA3;
+      --done: #28282B;
+      --champagne: #CFCFD4;
+      --glass-bg: rgba(20, 20, 22, 0.58);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 18px 50px rgba(0, 0, 0, 0.48);
+    }
+
+    [data-theme="sienna"] h1, [data-theme="onyx"] h1 {
+      background-image: linear-gradient(160deg, #fffaf4 0%, var(--ink) 40%, var(--champagne) 60%, #f7f0e8 100%);
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.35));
+    }
+
+    /* Selector de temas (3 punticos) */
+    .theme-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+    }
+    .theme-dots button {
+      width: 14px;
+      height: 14px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(128, 128, 128, 0.35);
+      transition: transform 0.3s var(--spring);
+    }
+    .theme-dots button.on { transform: scale(1.28); outline: 1px solid var(--ink); outline-offset: 2px; }
+    .theme-dots button[data-theme-set="bone"] { background: #F7F5F2; }
+    .theme-dots button[data-theme-set="sienna"] { background: #4A382E; }
+    .theme-dots button[data-theme-set="onyx"] { background: #141414; }
+
+    /* Cápsula del Tiempo & Mapa de calor minimalista */
+    .extras-grid {
+      display: grid;
+      gap: 18px;
+      margin-top: 28px;
+    }
+    @media (min-width: 780px) {
+      .extras-grid { grid-template-columns: 1.2fr 1fr; }
+    }
+    .extra-card {
+      border-radius: 26px;
+      padding: 22px 24px;
+    }
+    .heatmap {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 5px;
+      margin-top: 14px;
+    }
+    .heatmap i {
+      display: block;
+      aspect-ratio: 1;
+      border-radius: 4px;
+      background: var(--line);
+      transition: transform 0.3s var(--ease), background 0.3s var(--ease);
+    }
+    .heatmap i.lvl-1 { background: color-mix(in srgb, var(--ink) 28%, transparent); }
+    .heatmap i.lvl-2 { background: color-mix(in srgb, var(--ink) 58%, transparent); }
+    .heatmap i.lvl-3 { background: var(--ink); }
+    .capsule-lock {
+      margin-top: 12px;
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      text-align: center;
+    }
+    textarea.capsule-in {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      font: 300 13.5px/1.55 'Inter', sans-serif;
+      padding: 8px 0;
+      outline: none;
+      margin-top: 10px;
+    }
+
+    /* Overlay Modo Enfoque (Pomodoro 25 min) */
+    #focus-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(20, 16, 14, 0.78);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 28px;
+      color: #F7F5F2;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s var(--ease), visibility 0.5s var(--ease);
+    }
+    #focus-overlay.open { opacity: 1; visibility: visible; }
+    .focus-pic {
+      width: 128px;
+      height: 128px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+    }
+    .focus-pic img { width: 100%; height: 100%; object-fit: cover; }
+    .focus-time {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(2.8rem, 10vw, 4.4rem);
+      font-weight: 300;
+      letter-spacing: 0.14em;
+    }
+
+    /* Tipografía 2027 viva con scroll y giroscopio */
+    .center-year {
+      transform: scale(1) translateY(0) perspective(900px) rotateX(var(--gy-x, 0deg)) rotateY(var(--gy-y, 0deg));
+    }
+
+    /* Check-in diario sutil */
+    #checkin-banner {
+      border-radius: 18px;
+      padding: 12px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font: 300 15px/1.6 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Textura arquitectónica sutil (SVG noise) + orbes de luz ambiental */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .ambient {
+      position: fixed;
+      inset: -25%;
+      z-index: -3;
+      pointer-events: none;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .ambient i {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.72;
+      will-change: transform;
+    }
+    .ambient i:nth-child(1) {
+      width: 56vw; height: 56vw;
+      top: 4%; left: 6%;
+      background: radial-gradient(circle, rgba(223, 211, 196, 0.85) 0%, transparent 68%);
+      animation: orbDrift1 22s ease-in-out infinite alternate;
+    }
+    .ambient i:nth-child(2) {
+      width: 62vw; height: 62vw;
+      bottom: -8%; right: 0%;
+      background: radial-gradient(circle, rgba(216, 201, 184, 0.7) 0%, transparent 68%);
+      animation: orbDrift2 26s ease-in-out infinite alternate;
+    }
+    .ambient i:nth-child(3) {
+      width: 44vw; height: 44vw;
+      top: 30%; left: 38%;
+      background: radial-gradient(circle, rgba(255, 252, 247, 0.95) 0%, transparent 66%);
+      animation: orbDrift3 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes orbDrift1 {
+      0% { transform: translate3d(-4%, -3%, 0) scale(1); }
+      100% { transform: translate3d(8%, 6%, 0) scale(1.1); }
+    }
+    @keyframes orbDrift2 {
+      0% { transform: translate3d(5%, 4%, 0) scale(1.04); }
+      100% { transform: translate3d(-7%, -6%, 0) scale(0.96); }
+    }
+    @keyframes orbDrift3 {
+      0% { transform: translate3d(-3%, 5%, 0) scale(0.95); }
+      100% { transform: translate3d(6%, -4%, 0) scale(1.08); }
+    }
+
+    /* Tipografía estilo SKIMS (orgánica, bubble, escultórica) */
+    .skims, h1, h2, h3 {
+      font-family: 'Bagel Fat One', 'Plus Jakarta Sans', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 400;
+      line-height: 1.12;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 6.2vw, 4.1rem);
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      /* Efecto relieve/cromo cálido suave estilo tienda SKIMS */
+      background: linear-gradient(160deg, #5c4f45 0%, #3b322c 38%, #8f7e70 55%, #2f2620 82%, #6e6054 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 10px 22px rgba(59, 50, 44, 0.16)) drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.85));
+    }
+    h2 { font-size: clamp(1.5rem, 3.8vw, 2.35rem); letter-spacing: 0.04em; }
+    h3 { font-size: clamp(1.1rem, 2.4vw, 1.38rem); letter-spacing: 0.03em; }
+
+    .soft { color: var(--soft); font-size: 13px; letter-spacing: 0.02em; }
+    .eyebrow {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+
+    /* Clase Liquid Glass (Apple) con sheen especular */
+    .glass {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(150%);
+      -webkit-backdrop-filter: blur(26px) saturate(150%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* Vistas con transiciones coreografiadas (fade + drift + blur) */
+    .view {
+      display: none;
+      opacity: 0;
+      filter: blur(10px);
+      transform: translateY(22px) scale(0.985);
+      transition:
+        opacity 0.8s var(--ease),
+        transform 0.9s var(--ease),
+        filter 0.85s var(--ease);
+    }
+    .view.show { display: block; }
+    .view.center.show { display: flex; }
+    .view.in {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0) scale(1);
+    }
+
+    .center {
+      min-height: 100vh;
+      min-height: 100dvh;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 28px;
+      padding: calc(32px + var(--safe-top)) 24px calc(32px + var(--safe-bottom));
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 40px 20px calc(96px + var(--safe-bottom));
+    }
+
+    /* Inputs minimalistas */
+    input, select {
+      font: 400 14px 'Inter', sans-serif;
+      color: var(--ink);
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      padding: 12px 2px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.45s var(--ease);
+    }
+    input:focus, select:focus { border-color: var(--ink); }
+    input::placeholder { color: var(--soft); opacity: 0.8; }
+
+    /* Botones */
+    button {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 11px 20px;
+      transition: transform 0.35s var(--ease), background 0.35s var(--ease), opacity 0.35s var(--ease), box-shadow 0.35s var(--ease);
+    }
+    button:hover { background: var(--done); }
+    button:active { transform: scale(0.96); }
+    button.solid {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--bg);
+      padding: 14px 28px;
+    }
+    button.solid:hover { opacity: 0.88; background: var(--ink); }
+    button:disabled { opacity: 0.32; cursor: default; transform: none; }
+    button:focus-visible, [tabindex]:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+
+    /* Toast / Mensaje elegante (sin alert()) */
+    #toast {
+      position: fixed;
+      bottom: calc(24px + var(--safe-bottom));
+      left: 50%;
+      transform: translate(-50%, 24px);
+      z-index: 50;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s var(--ease), transform 0.5s var(--ease);
+      max-width: 90vw;
+      text-align: center;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Constructor */
+    .builder-card {
+      padding: 28px;
+      border-radius: 24px;
+      margin: 28px 0;
+    }
+    form { display: grid; gap: 20px; }
+    @media (min-width: 700px) {
+      form { grid-template-columns: 1fr 1fr; }
+      .full { grid-column: 1 / -1; }
+    }
+    label.field {
+      display: block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+    input[type="file"] {
+      font-size: 12px;
+      padding: 9px 0;
+    }
+    input[type="file"]::file-selector-button {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 12px;
+      margin-right: 10px;
+      cursor: pointer;
+    }
+
+    .mini {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      transition: transform 0.4s var(--ease);
+    }
+    .mini:hover { transform: translateY(-2px); }
+    .mini img {
+      width: 58px;
+      height: 58px;
+      object-fit: cover;
+      border-radius: 12px;
+      flex: none;
+    }
+    .mini-info { flex: 1; min-width: 0; }
+    .mini-info b {
+      display: block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    /* Vista 3: Carga arquitectónica */
+    .load-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1px solid rgba(59, 50, 44, 0.12);
+      border-top-color: var(--ink);
+      animation: spin 1.15s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+    }
+    .load-line {
+      width: min(240px, 68vw);
+      height: 1px;
+      background: var(--line);
+      overflow: hidden;
+      border-radius: 99px;
+    }
+    .load-line i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--ink);
+      transition: width 0.9s var(--ease);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #load-msg {
+      min-height: 1.5em;
+      transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
+    }
+    .load-year {
+      font-family: 'Bagel Fat One', 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(3.8rem, 13vw, 7.6rem);
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: transparent;
+      background: linear-gradient(145deg, rgba(255,255,255,0.95) 0%, rgba(216,201,184,0.65) 45%, rgba(59,50,44,0.28) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      filter: drop-shadow(0 14px 28px rgba(59, 50, 44, 0.12));
+      margin-top: -10px;
+    }
+
+    /* Header flotante Liquid Glass */
+    .hdr-shell {
+      position: sticky;
+      top: calc(10px + var(--safe-top));
+      z-index: 20;
+      padding: 0 14px;
+      margin-top: calc(10px + var(--safe-top));
+    }
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      border-radius: 24px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #who {
+      border: 0;
+      padding: 4px 6px;
+      background: transparent;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+    }
+    .tabs {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(237, 234, 228, 0.72);
+      border-radius: 999px;
+      padding: 4px;
+    }
+    .tabs i {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      background: var(--bg);
+      border-radius: 999px;
+      box-shadow: 0 2px 10px rgba(59, 50, 44, 0.08);
+      transition: transform 0.55s var(--ease);
+    }
+    .tabs button {
+      position: relative;
+      border: 0;
+      background: none !important;
+      padding: 8px 14px;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+    .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .acts button { padding: 9px 14px; font-size: 10px; }
+
+    /* Barra de progreso semanal con shimmer al 100% */
+    .prog-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .bar {
+      height: 2px;
+      background: var(--line);
+      margin: 12px 0 32px;
+      overflow: hidden;
+      border-radius: 2px;
+    }
+    .bar b {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--ink);
+      transition: width 0.95s var(--ease);
+    }
+    .bar b.full-glow {
+      background: linear-gradient(90deg, var(--ink), var(--champagne), var(--ink));
+      background-size: 200% 100%;
+      animation: barShimmer 2.6s linear infinite;
+    }
+    @keyframes barShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ============ SECCIÓN A: COLLAGE EDITORIAL 2027 ============ */
+    .stage-wrap {
+      position: relative;
+      padding: 20px 0 32px;
+    }
+    .stage-hint {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .stage-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-arrows { display: flex; gap: 8px; }
+    .nav-arrows button {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .collage-stage {
+      position: relative;
+      border-radius: 32px;
+      padding: 36px 0 44px;
+      overflow: hidden;
+      min-height: 510px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Título gigante 2027 con contracción de tracking y blur-to-sharp */
+    .center-year {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 1;
+      text-align: center;
+      opacity: 0;
+      filter: blur(16px);
+      transform: scale(0.9) translateY(14px);
+      transition:
+        opacity 1.3s var(--ease),
+        transform 1.4s var(--ease),
+        filter 1.35s var(--ease);
+    }
+    .collage-stage.assembled .center-year {
+      opacity: 1;
+      filter: blur(0px);
+      transform: scale(1) translateY(0);
+    }
+    .center-year span.num {
+      font-family: 'Bagel Fat One', 'Plus Jakarta Sans', sans-serif;
+      font-weight: 400;
+      font-size: clamp(6rem, 22vw, 16rem);
+      letter-spacing: 0.14em;
+      padding-left: 0.14em;
+      line-height: 0.95;
+      /* Efecto Liquid Glass / Chrome inflado en el 2027 central */
+      background: linear-gradient(
+        155deg,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(229, 218, 205, 0.72) 24%,
+        rgba(140, 123, 108, 0.42) 48%,
+        rgba(255, 252, 248, 0.88) 68%,
+        rgba(92, 79, 69, 0.36) 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 18px 34px rgba(59, 50, 44, 0.14)) drop-shadow(0 -2px 2px rgba(255, 255, 255, 0.9));
+      user-select: none;
+      transition: letter-spacing 1.5s var(--ease), padding-left 1.5s var(--ease);
+    }
+    .collage-stage.assembled .center-year span.num {
+      letter-spacing: 0.04em;
+      padding-left: 0.04em;
+    }
+    .center-year span.sub {
+      margin-top: 8px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.38em;
+      text-transform: uppercase;
+      color: var(--soft);
+      opacity: 0.72;
+    }
+
+    /* Track horizontal fluido con scroll snap */
+    .board-track {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 44px calc(50% - 145px) 48px;
+      width: 100%;
+      scrollbar-width: none;
+    }
+    .board-track::-webkit-scrollbar { display: none; }
+
+    /* Tarjetas del Vision Board con tilt 3D, glow del cursor y sheen especular */
+    .v-card {
+      flex: 0 0 270px;
+      scroll-snap-align: center;
+      border-radius: 24px;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      transform-style: preserve-3d;
+      will-change: transform, opacity, filter;
+      background: rgba(237, 234, 228, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.74);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 18px 44px rgba(59, 50, 44, 0.1);
+      transition:
+        transform 0.85s var(--ease),
+        opacity 0.7s var(--ease),
+        filter 0.7s var(--ease),
+        box-shadow 0.7s var(--ease),
+        flex-basis 0.65s var(--ease);
+      opacity: 0;
+      filter: blur(16px);
+    }
+    /* Brillo radial magnético que sigue el cursor */
+    .v-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s var(--ease);
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 252, 246, 0.36) 0%, transparent 56%);
+    }
+    .v-card.is-focus:hover::before { opacity: 1; }
+
+    .v-card.featured { flex-basis: 325px; }
+    .v-card:nth-child(odd) { --y-off: -18px; --tilt-z: -1.1deg; }
+    .v-card:nth-child(even) { --y-off: 18px; --tilt-z: 1.1deg; }
+
+    .v-card.is-focus {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(var(--y-off, 0px)) rotate(0deg) scale(1.04) perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 30px 68px rgba(59, 50, 44, 0.16);
+      z-index: 4;
+    }
+    .v-card.is-near {
+      opacity: 0.72;
+      filter: blur(1.5px);
+      transform: translateY(var(--y-off, 0px)) rotate(var(--tilt-z, 0deg)) scale(0.92);
+      z-index: 2;
+    }
+    .v-card.is-far {
+      opacity: 0.44;
+      filter: blur(3.5px);
+      transform: translateY(var(--y-off, 0px)) rotate(var(--tilt-z, 0deg)) scale(0.84);
+      z-index: 1;
+    }
+    .v-card.dragging {
+      opacity: 0.9;
+      box-shadow: 0 34px 74px rgba(59, 50, 44, 0.25);
+      cursor: grabbing;
+    }
+
+    /* Sheen especular de destello champagne al 100% */
+    .v-card.complete-glow::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(125deg, transparent 18%, rgba(255, 246, 230, 0.65) 48%, rgba(216, 201, 184, 0.48) 56%, transparent 80%);
+      background-size: 240% 240%;
+      animation: champagneShimmer 2.4s var(--ease) 1;
+    }
+    @keyframes champagneShimmer {
+      0% { background-position: 170% 0%; opacity: 0; }
+      28% { opacity: 1; }
+      100% { background-position: -70% 100%; opacity: 0; }
+    }
+
+    /* Estado inicial cinematográfico de vuelo */
+    .v-card.pre-fly {
+      opacity: 0 !important;
+      filter: blur(22px) !important;
+      transform: translate3d(var(--fly-x, 0px), var(--fly-y, 110px), 0) rotate(var(--fly-r, 10deg)) scale(0.72) !important;
+    }
+
+    .v-ph {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      overflow: hidden;
+      background: var(--card);
+    }
+    .v-card.featured .v-ph { aspect-ratio: 4 / 4.6; }
+    .v-ph img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 1.1s var(--ease);
+    }
+    .v-card:hover .v-ph img { transform: scale(1.06); }
+
+    /* Controles sutiles de orden / tamaño sobre la imagen */
+    .card-tools {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      z-index: 3;
+      opacity: 0.92;
+    }
+    .tool-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 11px;
+      letter-spacing: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+    }
+
+    .v-badge {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .v-body {
+      padding: 18px 20px 20px;
+      overflow-wrap: anywhere;
+    }
+    .v-body h3 { margin-bottom: 6px; }
+    .v-body p { font-size: 12.5px; color: var(--soft); line-height: 1.5; }
+
+    /* Dots de navegación inferior */
+    .track-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .track-dots button {
+      width: 8px;
+      height: 8px;
+      padding: 0;
+      border-radius: 999px;
+      border: 0;
+      background: var(--line);
+      transition: width 0.45s var(--ease), background 0.45s var(--ease);
+    }
+    .track-dots button.on { width: 26px; background: var(--ink); }
+
+    @media (max-width: 600px) {
+      .board-track { padding: 36px calc(50% - 125px) 40px; gap: 18px; }
+      .v-card { flex-basis: 248px; }
+      .v-card.featured { flex-basis: 274px; }
+      .collage-stage { min-height: 450px; border-radius: 26px; }
+    }
+
+    /* ============ SECCIÓN B: RUTINA SEMANAL ============ */
+    .routine-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .days {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 24px;
+      scrollbar-width: none;
+    }
+    .days::-webkit-scrollbar { display: none; }
+    .days button {
+      white-space: nowrap;
+      padding: 9px 16px;
+      font-size: 10px;
+    }
+    .days .on {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--bg);
+    }
+
+    .add-task-box {
+      padding: 18px 20px;
+      border-radius: 20px;
+      margin-bottom: 26px;
+      display: none;
+    }
+    .add-task-box.open { display: grid; gap: 14px; }
+    @media (min-width: 680px) {
+      .add-task-box.open { grid-template-columns: 1.6fr 1fr 0.8fr auto; align-items: end; }
+    }
+
+    .day { margin-bottom: 34px; }
+    .day h3 {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 4px;
+    }
+    .task {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      padding: 16px 6px;
+      background: transparent;
+      text-transform: none;
+      letter-spacing: 0.01em;
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      animation: taskEnter 0.55s var(--ease) both;
+      animation-delay: calc(var(--i, 0) * 45ms);
+    }
+    @keyframes taskEnter {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .task:hover { background: rgba(227, 221, 211, 0.35); }
+    .dot {
+      flex: none;
+      width: 21px;
+      height: 21px;
+      margin-top: 1px;
+      border: 1px solid var(--soft);
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bg);
+      transition: background 0.4s var(--ease), border-color 0.4s var(--ease), transform 0.5s var(--spring);
+    }
+    .dot svg {
+      width: 11px;
+      height: 11px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 18;
+      stroke-dashoffset: 18;
+      transition: stroke-dashoffset 0.45s var(--ease) 0.08s;
+    }
+    .txt {
+      flex: 1;
+      font-size: 14px;
+      color: var(--ink);
+      transition: opacity 0.55s var(--ease);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .strike {
+      background: linear-gradient(var(--ink), var(--ink)) 0 55% / 0% 1px no-repeat;
+      transition: background-size 0.65s var(--ease);
+    }
+    .txt small {
+      display: block;
+      color: var(--soft);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+    .task.done .dot {
+      background: var(--ink);
+      border-color: var(--ink);
+      transform: scale(1.08);
+    }
+    .task.done .dot svg { stroke-dashoffset: 0; }
+    .task.done .txt { opacity: 0.44; }
+    .task.done .strike { background-size: 100% 1px; }
+
+    /* ============ MODAL LIQUID GLASS ============ */
+    #modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(59, 50, 44, 0.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.45s var(--ease), visibility 0.45s var(--ease);
+    }
+    #modal.open { opacity: 1; visibility: visible; }
+    .sheet {
+      border-radius: 28px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow: auto;
+      transform: translateY(24px) scale(0.94);
+      transition: transform 0.6s var(--ease);
+      background: rgba(247, 245, 242, 0.88);
+    }
+    #modal.open .sheet { transform: translateY(0) scale(1); }
+    .sheet-hero {
+      position: relative;
+      height: 230px;
+      overflow: hidden;
+    }
+    .sheet-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .sheet-body { padding: 24px 24px 28px; }
+    .sheet-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    /* Anillo SVG circular de progreso */
+    .ring-box {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      flex: none;
+    }
+    .ring-box svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--line); stroke-width: 3; }
+    .ring-fg {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 3;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.85s var(--ease);
+    }
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+
+    /* Pulido: contraste, fluidez y celular */
+    .acts .theme-dots button { width:16px; height:16px; padding:0; }
+    .tabs, .v-card { background: color-mix(in srgb, var(--card) 80%, transparent); }
+    [data-theme="sienna"] .v-card, [data-theme="onyx"] .v-card { border-color: var(--glass-border); box-shadow: var(--glass-shadow); }
+    [data-theme="sienna"] .ambient i, [data-theme="onyx"] .ambient i { opacity:.1; }
+    .view, .view.in { filter:none; }
+    .v-card.is-near { filter:none; opacity:1; }
+    .v-card.is-far { filter:none; opacity:.85; }
+    body:has(#modal.open), body:has(#focus-overlay.open) { overflow:hidden; }
+    #sheet { max-height:90dvh; overflow-y:auto; }
+    #more { display:none; }
+    @media (pointer:coarse) { .tool-btn { width:36px; height:36px; } }
+    @media (max-width:700px) {
+      header { gap:8px; padding:10px 12px; }
+      #more { display:block; padding:8px 14px; }
+      .tabs { order:3; width:100%; }
+      .acts { display:none; order:4; width:100%; justify-content:center; }
+      .acts.open { display:flex; }
+      .wrap { padding-top:20px; }
+      .stage-hint > .soft { display:none; }
+      .ambient i { animation:none !important; filter:blur(50px); will-change:auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <!-- VISTA 1: BIENVENIDA -->
+  <section class="view center" id="v-welcome">
+    <span class="eyebrow">2027</span>
+    <h1>Tu año, diseñado con calma</h1>
+    <input id="name" placeholder="Tu nombre" aria-label="Tu nombre" maxlength="30" style="max-width:290px;text-align:center">
+    <button class="solid" id="start">Comenzar</button>
+  </section>
+
+  <!-- VISTA 2: CONSTRUCTOR DE OBJETIVOS -->
+  <section class="view" id="v-build">
+    <div class="wrap" style="max-width:740px">
+      <span class="eyebrow">Configuración · 2027</span>
+      <h2 id="hello" style="margin-top:8px"></h2>
+      <p class="soft" style="margin-top:6px">Define tus metas del año para curar tu collage y tu rutina semanal.</p>
+
+      <div class="builder-card glass">
+        <form id="form">
+          <input id="t" placeholder="Título (ej. Inglés C1)" aria-label="Título" required maxlength="60">
+          <input id="d" placeholder="Descripción breve" aria-label="Descripción" maxlength="140">
+          <label class="field">Momento sugerido
+            <select id="f">
+              <option>Mañana</option>
+              <option>Tarde</option>
+              <option>Noche</option>
+              <option>Todo el día</option>
+            </select>
+          </label>
+          <label class="field">Subir imagen
+            <input type="file" id="file" accept="image/*">
+          </label>
+          <input class="full" type="url" id="url" placeholder="O pega la URL de una imagen" aria-label="URL de imagen">
+          <input class="full" id="mantra-in" placeholder="Tu mantra 2027 (ej. Disciplina en silencio, resultados en voz alta)" aria-label="Mantra 2027" maxlength="100">
+          <button class="full solid" id="submit-goal" type="submit">Agregar objetivo</button>
+          <button class="full" id="cancel-edit" type="button" hidden>Cancelar edición</button>
+        </form>
+      </div>
+
+      <div id="list"></div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:28px">
+        <button class="solid" id="gen">Generar Vision Board</button>
+        <button id="backup-export">Guardar copia (.json)</button>
+        <button id="backup-import">Restaurar copia</button>
+        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+        <button id="reset">Borrar perfil y empezar de nuevo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISTA 3: CARGA / ENSAMBLAJE -->
+  <section class="view center" id="v-load">
+    <div class="load-ring"></div>
+    <p id="load-msg" class="eyebrow" aria-live="polite" style="color:var(--ink)"></p>
+    <div class="load-line"><i id="load-bar"></i></div>
+    <div class="load-year">2027</div>
+  </section>
+
+  <!-- VISTA 4: DASHBOARD -->
+  <section class="view" id="v-dash">
+    <div class="hdr-shell">
+      <header class="glass">
+        <button id="who" title="Editar nombre"></button>
+        <div class="tabs">
+          <i id="ind"></i>
+          <button data-tab="0">Vision Board</button>
+          <button data-tab="1">Rutina semanal</button>
+        </div>
+        <button id="more" aria-expanded="false">Más</button>
+        <div class="acts">
+          <div class="theme-dots" title="Cambiar paleta SKIMS">
+            <button data-theme-set="bone" aria-label="Tema Bone"></button>
+            <button data-theme-set="sienna" aria-label="Tema Sienna"></button>
+            <button data-theme-set="onyx" aria-label="Tema Onyx"></button>
+          </div>
+          <button id="sound-toggle" title="Sonido táctil sutil" aria-label="Sonido táctil">🔇</button>
+          <button id="story-btn" title="Exportar Story 9:16">Story 9:16</button>
+          <button id="edit">+ Editar metas</button>
+          <button id="ics">Exportar (.ics)</button>
+        </div>
+      </header>
+    </div>
+
+    <div class="wrap">
+      <div id="checkin-banner" class="glass" hidden>
+        <span id="checkin-text" class="soft" style="color:var(--ink)"></span>
+        <button id="checkin-close" style="padding:5px 12px;font-size:10px">Cerrar</button>
+      </div>
+      <div class="prog-row">
+        <p class="eyebrow" id="prog" style="color:var(--ink)"></p>
+        <p class="soft" id="prog-sub"></p>
+      </div>
+      <div class="bar"><b id="fill"></b></div>
+
+      <!-- SECCIÓN A: VISION BOARD COLLAGE 2027 -->
+      <div id="sec-board">
+        <div class="stage-hint">
+          <span class="soft">Desliza para explorar · Arrastra o usa los íconos para ordenar</span>
+          <div class="stage-actions">
+            <button class="glass" id="replay-anim" style="padding:9px 14px;font-size:10px">↻ Reproducir animación</button>
+            <div class="nav-arrows">
+              <button class="glass" id="prev-card" aria-label="Objetivo anterior">&larr;</button>
+              <button class="glass" id="next-card" aria-label="Siguiente objetivo">&rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="collage-stage glass" id="collage-stage">
+          <div class="center-year" aria-hidden="true">
+            <span class="num">2027</span>
+            <span class="sub" id="collage-mantra">Vision Board</span>
+          </div>
+          <div class="board-track" id="board-track"></div>
+        </div>
+
+        <div class="track-dots" id="track-dots"></div>
+
+        <!-- Extras minimalistas: Mapa de calor / Racha flexible + Cápsula del Tiempo 2027 -->
+        <div class="extras-grid">
+          <div class="extra-card glass">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="eyebrow" style="color:var(--ink)">Constancia anual</span>
+              <span class="soft" id="calm-streak">0 días de calma este mes</span>
+            </div>
+            <div class="heatmap" id="heatmap" aria-label="Mapa de calor anual"></div>
+          </div>
+
+          <div class="extra-card glass">
+            <span class="eyebrow" style="color:var(--ink)">Cápsula del Tiempo · Dic 2027</span>
+            <div id="capsule-area"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN B: RUTINA SEMANAL -->
+      <div id="sec-routine" hidden>
+        <div class="routine-head">
+          <span class="eyebrow" style="color:var(--ink)">Planificación semanal</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="toggle-add">+ Añadir tarea</button>
+            <button id="reset-week">Reiniciar semana</button>
+          </div>
+        </div>
+
+        <form class="add-task-box glass" id="custom-form">
+          <input id="ct-label" placeholder="Nueva tarea (ej. Leer 20 páginas)" required maxlength="80">
+          <select id="ct-day">
+            <option value="0">Lunes</option>
+            <option value="1">Martes</option>
+            <option value="2">Miércoles</option>
+            <option value="3">Jueves</option>
+            <option value="4">Viernes</option>
+            <option value="5">Sábado</option>
+            <option value="6">Domingo</option>
+          </select>
+          <select id="ct-freq">
+            <option>Mañana</option>
+            <option>Tarde</option>
+            <option>Noche</option>
+            <option>Todo el día</option>
+          </select>
+          <button class="solid" type="submit">Guardar</button>
+        </form>
+
+        <div class="days" id="days"></div>
+        <div id="week"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL LIQUID GLASS -->
+  <div id="modal">
+    <div class="sheet glass" role="dialog" aria-modal="true" id="sheet"></div>
+  </div>
+
+  <!-- MODO ENFOQUE / POMODORO LIQUID GLASS -->
+  <div id="focus-overlay" role="dialog" aria-modal="true" aria-label="Modo Enfoque 25 minutos">
+    <span class="eyebrow" style="color:rgba(255,255,255,0.7)" id="focus-title">Enfoque</span>
+    <div class="focus-pic" id="focus-pic"></div>
+    <div class="focus-time" id="focus-time">25:00</div>
+    <div style="display:flex;gap:10px">
+      <button id="focus-toggle" style="color:#F7F5F2;border-color:rgba(255,255,255,0.4)">Pausar</button>
+      <button id="focus-exit" style="color:#F7F5F2;border-color:rgba(255,255,255,0.4)">Salir</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="glass" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const KEY = 'visionboard.2027.v2';
+    const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+    let S = { name: '', mantra: '', theme: 'bone', sound: false, capsule: '', goals: [], custom: [], done: {}, ready: false };
+    let selectedDay = -1;
+    let activeIdx = 0;
+    let toastTimer = null;
+    let dragId = null;
+    let celebrateGoalId = null;
+    let editingId = null;
+    let focusInterval = null;
+    let focusSecs = 25 * 60;
+    let focusPaused = false;
+    let focusEnd = 0;
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('visionboard.v1') || 'null');
+      if (saved) S = Object.assign(S, saved);
+    } catch (e) {}
+
+    /* Temas SKIMS */
+    function applyTheme(t) {
+      S.theme = t || 'bone';
+      if (S.theme === 'bone') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', S.theme);
+      document.querySelectorAll('[data-theme-set]').forEach(b => b.classList.toggle('on', b.dataset.themeSet === S.theme));
+    }
+    applyTheme(S.theme);
+
+    /* Sonido táctil sutil (ASMR minimalista con Web Audio API) */
+    let audioCtx = null;
+    function playClick(freq = 640) {
+      if (!S.sound) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.45, audioCtx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+      } catch (e) {}
+    }
+    function updateSoundBtn() {
+      if ($('sound-toggle')) $('sound-toggle').textContent = S.sound ? '🔊' : '🔇';
+    }
+    updateSoundBtn();
+
+    const save = () => {
+      try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
+      catch (e) { toast('No hay espacio. Usa una imagen más liviana o una URL.'); return false; }
+    };
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+    function armed(btn) {
+      if (btn.dataset.sure) return true;
+      const text = btn.textContent;
+      btn.dataset.sure = '1';
+      btn.textContent = 'Confirmar';
+      setTimeout(() => { delete btn.dataset.sure; btn.textContent = text; }, 3000);
+      return false;
+    }
+
+    function toast(msg) {
+      const el = $('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function monday() {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+      return d;
+    }
+    const stamp = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    let wk = stamp(monday());
+
+    function placeholder(title) {
+      const ini = (title || '27').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+      return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750"><rect width="600" height="750" fill="#DFDBD2"/><text x="300" y="410" text-anchor="middle" font-family="Georgia,serif" font-size="120" fill="#9C8F84">${esc(ini)}</text></svg>`);
+    }
+    const pic = g => `<img src="${esc(g.img || placeholder(g.title))}" alt="${esc(g.title)}" data-t="${esc(g.title)}">`;
+    document.addEventListener('error', e => {
+      const i = e.target;
+      if (i.dataset && i.dataset.t && !i.src.startsWith('data:image/svg')) i.src = placeholder(i.dataset.t);
+    }, true);
+
+    /* Cada meta conserva su turno aunque se reordene o se borre otra */
+    function ensureSlots() {
+      S.goals.forEach(g => {
+        if (g.slot == null) g.slot = Math.max(-1, ...S.goals.map(x => x.slot ?? -1)) + 1;
+      });
+    }
+    ensureSlots();
+
+    function tasks() {
+      ensureSlots();
+      const out = [];
+      S.goals.forEach(g => {
+        const i = g.slot;
+        const s = (g.title + ' ' + g.desc).toLowerCase();
+        const focus = /ingl|portugu|franc|alem|italian|idioma/.test(s)
+          ? ['Speaking', 'Escucha', 'Lectura', 'Escritura', 'Vocabulario']
+          : /ejercicio|físico|fisico|gym|entren|correr|deporte/.test(s)
+          ? ['Fuerza', 'Cardio', 'Movilidad']
+          : ['Práctica enfocada', 'Profundizar', 'Repaso'];
+        const ds = g.freq === 'Todo el día'
+          ? [0, 1, 2, 3, 4, 5, 6]
+          : [0, 2, 4].map(d => (d + i) % 7).sort((a, b) => a - b);
+        ds.forEach((d, n) => out.push({
+          id: `${g.id}-${d}`,
+          g,
+          day: d,
+          label: `${g.title}: ${focus[n % focus.length]}`,
+          freq: g.freq,
+          desc: g.desc
+        }));
+      });
+      (S.custom || []).forEach(c => out.push({
+        id: c.id,
+        g: null,
+        day: c.day,
+        label: c.label,
+        freq: c.freq,
+        desc: 'Tarea personalizada'
+      }));
+      return out.sort((a, b) => a.day - b.day);
+    }
+
+    const isDone = id => !!(S.done[wk] || {})[id];
+
+    const taskRow = (t, withDay, idx = 0) => `
+      <button class="task ${isDone(t.id) ? 'done' : ''}" style="--i:${idx}" data-id="${t.id}" aria-pressed="${isDone(t.id)}">
+        <span class="dot"><svg viewBox="0 0 12 10"><path d="M1.5 5.2L4.5 8.2L10.5 1.8"/></svg></span>
+        <span class="txt">
+          <span class="strike">${esc(t.label)}</span>
+          <small>${withDay ? DAYS[t.day] + ' · ' : ''}${esc(t.freq)}${t.desc ? ' · ' + esc(t.desc) : ''}</small>
+        </span>
+      </button>${!t.g && !withDay ? `<button data-deltask="${esc(t.id)}" style="font-size:9px;padding:5px 12px;margin:6px 0 10px">Eliminar tarea</button>` : ''}`;
+
+    function showView(id) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('show', 'in'));
+      const v = $(id);
+      v.classList.add('show');
+      void v.offsetWidth;
+      v.classList.add('in');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderBuilder() {
+      $('hello').textContent = `Hola, ${S.name}`;
+      if ($('mantra-in')) $('mantra-in').value = S.mantra || '';
+      $('list').innerHTML = S.goals.map(g => `
+        <div class="mini glass">
+          ${pic(g)}
+          <div class="mini-info">
+            <b>${esc(g.title)}</b>
+            <p class="soft">${esc(g.freq)}${g.desc ? ' · ' + esc(g.desc) : ''}</p>
+          </div>
+          <button data-edit="${g.id}">Editar</button>
+          <button data-del="${g.id}">Eliminar</button>
+        </div>`).join('') || '<p class="soft" style="margin:12px 0">Agrega tu primer objetivo para generar el collage 2027.</p>';
+      $('gen').disabled = !S.goals.length;
+    }
+
+    function goalStats(goalId, allTasks) {
+      const list = (allTasks || tasks()).filter(t => t.g && t.g.id === goalId);
+      const done = list.filter(t => isDone(t.id)).length;
+      return { done, total: list.length, pct: list.length ? Math.round((done / list.length) * 100) : 0 };
+    }
+
+    function updateProgress() {
+      const all = tasks();
+      const done = all.filter(t => isDone(t.id)).length;
+      const pct = all.length ? Math.round((done / all.length) * 100) : 0;
+      $('fill').style.width = pct + '%';
+      $('fill').classList.toggle('full-glow', all.length > 0 && pct === 100);
+      $('prog').textContent = `${pct}% completado esta semana`;
+      $('prog-sub').textContent = `${done} de ${all.length} tareas`;
+
+      document.querySelectorAll('[data-badge]').forEach(el => {
+        const st = goalStats(el.dataset.badge, all);
+        el.textContent = `${st.done}/${st.total} · ${st.pct}%`;
+        /* Recompensa visual: las fotos ganan color y nitidez conforme completas tareas */
+        const card = el.closest('.v-card');
+        const img = card && card.querySelector('.v-ph img');
+        if (img) {
+          const sat = 0.75 + (st.pct / 100) * 0.35;
+          const bri = 0.92 + (st.pct / 100) * 0.12;
+          img.style.filter = `saturate(${sat.toFixed(2)}) brightness(${bri.toFixed(2)})`;
+        }
+      });
+
+      /* Actualiza mapa de calor y racha flexible */
+      renderHeatmap();
+
+      /* Actualiza anillo en modal si está abierto */
+      const ring = $('modal-ring-fg');
+      if (ring && ring.dataset.goal) {
+        const st = goalStats(ring.dataset.goal, all);
+        const circ = 2 * Math.PI * 30;
+        ring.style.strokeDashoffset = circ * (1 - st.pct / 100);
+        $('modal-ring-pct').textContent = st.pct + '%';
+      }
+    }
+
+    /* Enfoque y efecto profundidad en el carrusel collage */
+    function updateFocus() {
+      const track = $('board-track');
+      const cards = [...track.querySelectorAll('.v-card')];
+      if (!cards.length) return;
+      const center = track.scrollLeft + track.clientWidth / 2;
+      let closest = 0;
+      let minDist = Infinity;
+
+      cards.forEach((c, i) => {
+        const cCenter = c.offsetLeft + c.offsetWidth / 2;
+        const dist = Math.abs(center - cCenter);
+        if (dist < minDist) { minDist = dist; closest = i; }
+      });
+
+      activeIdx = closest;
+      cards.forEach((c, i) => {
+        if (c.classList.contains('pre-fly')) return;
+        const d = Math.abs(i - closest);
+        c.classList.toggle('is-focus', d === 0);
+        c.classList.toggle('is-near', d === 1);
+        c.classList.toggle('is-far', d >= 2);
+      });
+
+      [...$('track-dots').children].forEach((dot, i) => dot.classList.toggle('on', i === closest));
+    }
+
+    function scrollToCard(idx) {
+      const cards = [...$('board-track').querySelectorAll('.v-card')];
+      if (!cards.length) return;
+      const clamped = Math.max(0, Math.min(cards.length - 1, idx));
+      const c = cards[clamped];
+      const target = c.offsetLeft - ($('board-track').clientWidth - c.offsetWidth) / 2;
+      $('board-track').scrollTo({ left: target, behavior: 'smooth' });
+    }
+
+    function renderBoard(animateAssemble = false) {
+      const track = $('board-track');
+      const stage = $('collage-stage');
+      track.innerHTML = S.goals.map((g, i) => {
+        const fx = (i % 2 === 0 ? -1 : 1) * (150 + (i % 3) * 55);
+        const fy = (i % 3 === 0 ? -110 : 120);
+        const fr = (i % 2 === 0 ? -9 : 9);
+        return `
+          <article class="v-card ${g.featured ? 'featured' : ''} ${animateAssemble ? 'pre-fly' : ''} ${celebrateGoalId === g.id ? 'complete-glow' : ''}"
+            style="--fly-x:${fx}px;--fly-y:${fy}px;--fly-r:${fr}deg"
+            draggable="true" tabindex="0" data-goal="${g.id}" data-idx="${i}">
+            <div class="v-ph">
+              ${pic(g)}
+              <div class="card-tools">
+                <button class="tool-btn glass" data-size="${g.id}" title="Cambiar tamaño" aria-label="Cambiar tamaño">${g.featured ? '−' : '+'}</button>
+                <button class="tool-btn glass" data-move="${g.id}" title="Mover derecha" aria-label="Mover derecha">↻</button>
+              </div>
+              <span class="v-badge glass" data-badge="${g.id}"></span>
+            </div>
+            <div class="v-body">
+              <h3>${esc(g.title)}</h3>
+              <p>${esc(g.desc || g.freq)}</p>
+            </div>
+          </article>`;
+      }).join('');
+
+      celebrateGoalId = null;
+      $('track-dots').innerHTML = S.goals.map((_, i) => `<button data-dot="${i}" aria-label="Ir a objetivo ${i + 1}"></button>`).join('');
+      updateProgress();
+
+      if (animateAssemble) {
+        stage.classList.remove('assembled');
+        requestAnimationFrame(() => {
+          setTimeout(() => stage.classList.add('assembled'), 140);
+          [...track.querySelectorAll('.v-card')].forEach((card, i) => {
+            setTimeout(() => {
+              card.classList.remove('pre-fly');
+              updateFocus();
+            }, 260 + i * 170);
+          });
+        });
+      } else {
+        stage.classList.add('assembled');
+        requestAnimationFrame(() => {
+          scrollToCard(Math.min(activeIdx, Math.max(0, S.goals.length - 1)));
+          updateFocus();
+        });
+      }
+    }
+
+    function renderWeek() {
+      const todayIdx = (new Date().getDay() + 6) % 7;
+      $('days').innerHTML = ['Toda la semana', ...DAYS].map((d, i) => {
+        const isToday = (i - 1) === todayIdx;
+        return `<button data-day="${i - 1}" class="${selectedDay === i - 1 ? 'on' : ''}">${isToday ? '● ' : ''}${d}${isToday ? ' · Hoy' : ''}</button>`;
+      }).join('');
+      const all = tasks();
+      $('week').innerHTML = DAYS.map((d, i) => {
+        if (selectedDay > -1 && selectedDay !== i) return '';
+        const list = all.filter(t => t.day === i);
+        const isToday = i === todayIdx;
+        return `
+          <div class="day">
+            <h3>${d}${isToday ? ' <span class="soft" style="font-family:Inter,sans-serif;font-size:11px;letter-spacing:0.14em">· HOY</span>' : ''}</h3>
+            ${list.map((t, idx) => taskRow(t, false, idx)).join('') || '<p class="soft" style="padding:14px 6px">Día libre para descansar.</p>'}
+          </div>`;
+      }).join('');
+    }
+
+    function renderDash(animateAssemble = false) {
+      $('who').textContent = `${S.name} · 2027`;
+      if ($('collage-mantra')) $('collage-mantra').textContent = S.mantra || 'Vision Board';
+      renderCheckin();
+      renderBoard(animateAssemble);
+      renderWeek();
+      renderCapsule();
+      updateProgress();
+      showView('v-dash');
+    }
+
+    function renderCheckin() {
+      const h = new Date().getHours();
+      const greet = h < 12 ? 'Buenos días' : h < 19 ? 'Tarde de enfoque' : 'Buenas noches';
+      const quotes = [
+        'Paso a paso, sin ruido.',
+        'La calma también es disciplina.',
+        'Hoy solo importa lo esencial.',
+        'Construye tu 2027 en silencio.'
+      ];
+      const q = quotes[new Date().getDate() % quotes.length];
+      $('checkin-text').textContent = `${greet}, ${S.name} — ${q}`;
+      $('checkin-banner').hidden = S.closed === new Date().toDateString();
+    }
+
+    function renderHeatmap() {
+      const grid = $('heatmap');
+      if (!grid) return;
+      const entries = Object.keys(S.done || {});
+      const total = Object.values(S.done || {}).reduce((n, w) => n + Object.values(w).filter(Boolean).length, 0);
+      const cells = [];
+      for (let i = 0; i < 64; i++) {
+        const key = entries[entries.length - 64 + i];
+        const count = key ? Object.values(S.done[key] || {}).filter(Boolean).length : 0;
+        const lvl = count === 0 ? '' : count < 3 ? 'lvl-1' : count < 6 ? 'lvl-2' : 'lvl-3';
+        cells.push(`<i class="${lvl}"></i>`);
+      }
+      grid.innerHTML = cells.join('');
+      if ($('calm-streak')) $('calm-streak').textContent = `${total} tareas hechas · cada cuadro es una semana`;
+    }
+
+    function renderCapsule() {
+      const area = $('capsule-area');
+      if (!area) return;
+      const now = new Date();
+      const unlocked = now >= new Date('2027-12-27T00:00:00');
+      if (S.capsule && !unlocked) {
+        area.innerHTML = `
+          <div class="capsule-lock">
+            <p class="eyebrow" style="color:var(--ink)">🔒 Sellada hasta el 27 dic 2027</p>
+            <p class="soft" style="margin-top:6px">Tu carta está guardada bajo cristal esmerilado.</p>
+          </div>`;
+      } else {
+        area.innerHTML = `
+          <textarea class="capsule-in" id="capsule-text" placeholder="Escribe una carta breve para tu yo de diciembre 2027...">${esc(S.capsule || '')}</textarea>
+          <button id="capsule-save" style="margin-top:10px;padding:8px 16px;font-size:10px">${unlocked ? 'Guardar nota' : 'Sellar cápsula'}</button>`;
+      }
+    }
+
+    function startFocus(goalId) {
+      const g = S.goals.find(x => x.id === goalId);
+      if (!g) return;
+      focusSecs = 25 * 60;
+      focusPaused = false;
+      $('focus-title').textContent = g.title;
+      $('focus-pic').innerHTML = pic(g);
+      $('focus-toggle').textContent = 'Pausar';
+      const draw = () => {
+        const m = String(Math.floor(focusSecs / 60)).padStart(2, '0');
+        const s = String(focusSecs % 60).padStart(2, '0');
+        $('focus-time').textContent = `${m}:${s}`;
+      };
+      draw();
+      focusEnd = Date.now() + focusSecs * 1000;
+      $('focus-overlay').classList.add('open');
+      clearInterval(focusInterval);
+      focusInterval = setInterval(() => {
+        if (focusPaused) return;
+        focusSecs = Math.max(0, Math.ceil((focusEnd - Date.now()) / 1000));
+        draw();
+        if (focusSecs === 0) {
+          clearInterval(focusInterval);
+          playClick(880);
+          toast('¡Sesión de enfoque completada!');
+        }
+      }, 1000);
+    }
+
+    function exportStory() {
+      const c = document.createElement('canvas');
+      c.width = 1080; c.height = 1920;
+      const x = c.getContext('2d');
+      const bg = S.theme === 'onyx' ? '#111111' : S.theme === 'sienna' ? '#2A211C' : '#F7F5F2';
+      const fg = S.theme === 'bone' ? '#3B322C' : '#F2EAE0';
+      x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
+      const lines = (text, y, lh) => {
+        let line = '';
+        String(text).split(/\s+/).forEach(word => {
+          const next = line ? line + ' ' + word : word;
+          if (line && x.measureText(next).width > 920) { x.fillText(line, 540, y, 920); y += lh; line = word; }
+          else line = next;
+        });
+        x.fillText(line, 540, y, 920);
+      };
+      x.fillStyle = fg; x.textAlign = 'center';
+      x.font = '400 220px "Bagel Fat One", sans-serif';
+      x.fillText('2027', 540, 460);
+      x.font = '500 32px "Plus Jakarta Sans", sans-serif';
+      x.fillText((S.name || 'MI AÑO').toUpperCase(), 540, 560);
+      if (S.mantra) {
+        x.font = '300 28px Inter, sans-serif';
+        lines(S.mantra, 625, 42);
+      }
+      const all = tasks();
+      const done = all.filter(t => isDone(t.id)).length;
+      const pct = all.length ? Math.round((done / all.length) * 100) : 0;
+      x.font = '500 42px "Plus Jakarta Sans", sans-serif';
+      x.fillText(`${pct}% ESTA SEMANA`, 540, 1680);
+      x.font = '300 26px Inter, sans-serif';
+      lines(S.goals.slice(0, 4).map(g => g.title).join(' · '), 1750, 38);
+      const a = document.createElement('a');
+      a.download = 'vision-board-2027-story.png';
+      a.href = c.toDataURL('image/png');
+      a.click();
+      toast('Story 9:16 lista para Instagram');
+    }
+
+    function switchTab(n) {
+      $('ind').style.transform = `translateX(${n * 100}%)`;
+      $('sec-board').hidden = n === 1;
+      $('sec-routine').hidden = n === 0;
+      if (n === 0) requestAnimationFrame(updateFocus);
+    }
+
+    function openModal(id) {
+      const g = S.goals.find(x => x.id === id);
+      if (!g) return;
+      const all = tasks();
+      const st = goalStats(id, all);
+      const circ = 2 * Math.PI * 30;
+      $('sheet').innerHTML = `
+        <div class="sheet-hero">${pic(g)}</div>
+        <div class="sheet-body">
+          <div class="sheet-top">
+            <div>
+              <h2>${esc(g.title)}</h2>
+              <p class="soft" style="margin-top:6px">${esc(g.desc || g.freq)}</p>
+            </div>
+            <div class="ring-box">
+              <svg viewBox="0 0 72 72">
+                <circle class="ring-bg" cx="36" cy="36" r="30"></circle>
+                <circle class="ring-fg" id="modal-ring-fg" data-goal="${g.id}" cx="36" cy="36" r="30"
+                  stroke-dasharray="${circ}" stroke-dashoffset="${circ}"></circle>
+              </svg>
+              <span class="ring-label" id="modal-ring-pct">0%</span>
+            </div>
+          </div>
+          <div style="margin-bottom:20px">
+            ${all.filter(t => t.g && t.g.id === id).map((t, idx) => taskRow(t, true, idx)).join('')}
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="solid" id="close-modal">Listo</button>
+            <button id="start-focus-btn" data-focus="${g.id}">Enfocar 25 min</button>
+          </div>
+        </div>`;
+      $('modal').classList.add('open');
+      requestAnimationFrame(() => setTimeout(() => {
+        const ring = $('modal-ring-fg');
+        if (ring) ring.style.strokeDashoffset = circ * (1 - st.pct / 100);
+        if ($('modal-ring-pct')) $('modal-ring-pct').textContent = st.pct + '%';
+      }, 120));
+      setTimeout(() => $('close-modal')?.focus(), 140);
+    }
+
+    const closeModal = () => $('modal').classList.remove('open');
+
+    function shrink(file) {
+      return new Promise((ok, no) => {
+        const img = new Image(), u = URL.createObjectURL(file);
+        img.onload = () => {
+          const k = Math.min(1, 800 / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = img.width * k;
+          c.height = img.height * k;
+          const x = c.getContext('2d');
+          x.fillStyle = '#EDEAE4';
+          x.fillRect(0, 0, c.width, c.height);
+          x.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(u);
+          ok(c.toDataURL('image/jpeg', 0.75));
+        };
+        img.onerror = no;
+        img.src = u;
+      });
+    }
+
+    function exportICS() {
+      const clean = s => String(s || '').replace(/\\/g, '\\\\').replace(/[,;]/g, '\\$&').replace(/\r?\n/g, '\\n');
+      const hour = { 'Mañana': 7, 'Tarde': 16, 'Noche': 20 };
+      const now = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
+      const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//VisionBoard2027//ES'];
+      tasks().forEach(t => {
+        const d = monday();
+        d.setDate(d.getDate() + t.day);
+        const h = hour[t.freq], p = n => String(n).padStart(2, '0');
+        L.push('BEGIN:VEVENT', `UID:${t.id}@visionboard2027`, `DTSTAMP:${now}`);
+        if (h) L.push(`DTSTART:${stamp(d)}T${p(h)}0000`, `DTEND:${stamp(d)}T${p(h + 1)}0000`);
+        else L.push(`DTSTART;VALUE=DATE:${stamp(d)}`);
+        L.push('RRULE:FREQ=WEEKLY;COUNT=52', `SUMMARY:${clean(t.label)}`, `DESCRIPTION:${clean(t.desc)}`, 'END:VEVENT');
+      });
+      L.push('END:VCALENDAR');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([L.join('\r\n')], { type: 'text/calendar' }));
+      a.download = 'mi-rutina-2027.ics';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1200);
+      toast('Calendario mi-rutina-2027.ics descargado');
+    }
+
+    /* Eventos principales */
+    function begin() {
+      const n = $('name').value.trim();
+      if (!n) return $('name').focus();
+      S.name = n;
+      save();
+      S.ready && S.goals.length ? renderDash(false) : (renderBuilder(), showView('v-build'));
+    }
+
+    $('start').onclick = begin;
+    $('name').onkeydown = e => { if (e.key === 'Enter') begin(); };
+
+    $('form').onsubmit = async e => {
+      e.preventDefault();
+      const title = $('t').value.trim();
+      if (!title) return;
+      if ($('mantra-in')) S.mantra = $('mantra-in').value.trim();
+      let img = $('url').value.trim();
+      const f = $('file').files[0];
+      if (f) {
+        $('submit-goal').disabled = true;
+        try { img = await shrink(f); }
+        catch (err) { return toast('No se pudo leer esa imagen. Prueba con JPG o PNG.'); }
+        finally { $('submit-goal').disabled = false; }
+      }
+      const before = JSON.stringify(S.goals);
+      if (editingId) {
+        const g = S.goals.find(x => x.id === editingId);
+        if (g) {
+          g.title = title;
+          g.desc = $('d').value.trim();
+          g.freq = $('f').value;
+          if (img) g.img = img;
+        }
+      } else {
+        S.goals.push({ id: 'g' + Date.now(), title, desc: $('d').value.trim(), freq: $('f').value, img, featured: false });
+      }
+      if (!save()) { S.goals = JSON.parse(before); return; }
+      if (editingId) {
+        toast('Objetivo actualizado');
+        editingId = null;
+        $('submit-goal').textContent = 'Agregar objetivo';
+        $('cancel-edit').hidden = true;
+      }
+      e.target.reset();
+      renderBuilder();
+    };
+
+    $('cancel-edit').onclick = () => {
+      editingId = null;
+      $('form').reset();
+      if ($('mantra-in')) $('mantra-in').value = S.mantra || '';
+      $('submit-goal').textContent = 'Agregar objetivo';
+      $('cancel-edit').hidden = true;
+    };
+
+    $('mantra-in').addEventListener('change', () => {
+      S.mantra = $('mantra-in').value.trim();
+      save();
+    });
+
+    $('backup-export').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
+      a.download = `vision-board-2027-backup.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1200);
+      toast('Copia de seguridad guardada (.json)');
+    };
+    $('backup-import').onclick = () => $('backup-file').click();
+    $('backup-file').onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const data = JSON.parse(r.result);
+          if (!data || !Array.isArray(data.goals)) throw new Error('bad');
+          const freqs = ['Mañana', 'Tarde', 'Noche', 'Todo el día'];
+          const okId = x => x && /^[\w-]+$/.test(x.id);
+          const freq = f => freqs.includes(f) ? f : 'Mañana';
+          const text = v => typeof v === 'string' ? v : '';
+          S = {
+            name: text(data.name) || S.name, mantra: text(data.mantra), capsule: text(data.capsule),
+            theme: ['bone', 'sienna', 'onyx'].includes(data.theme) ? data.theme : 'bone',
+            sound: !!data.sound, ready: !!data.ready, done: data.done && typeof data.done === 'object' ? data.done : {},
+            goals: data.goals.filter(okId).map(g => ({ ...g, title: text(g.title), desc: text(g.desc), img: text(g.img), freq: freq(g.freq), slot: Number.isInteger(g.slot) ? g.slot : null })),
+            custom: (Array.isArray(data.custom) ? data.custom : []).filter(okId).map(c => ({ id: c.id, label: text(c.label), day: Math.min(6, Math.max(0, +c.day || 0)), freq: freq(c.freq) }))
+          };
+          applyTheme(S.theme);
+          updateSoundBtn();
+          save();
+          renderBuilder();
+          toast('Copia restaurada con éxito');
+        } catch (err) {
+          toast('El archivo no es un respaldo válido.');
+        }
+      };
+      r.readAsText(f);
+      e.target.value = '';
+    };
+
+    $('reset').onclick = e => {
+      const b = e.currentTarget;
+      if (!b.dataset.sure) {
+        b.dataset.sure = '1';
+        b.textContent = 'Toca otra vez para borrar todo';
+        setTimeout(() => { delete b.dataset.sure; b.textContent = 'Borrar perfil y empezar de nuevo'; }, 4000);
+        return;
+      }
+      localStorage.removeItem(KEY);
+      localStorage.removeItem('visionboard.v1');
+      location.reload();
+    };
+
+    $('gen').onclick = () => {
+      S.ready = true;
+      save();
+      showView('v-load');
+      const msgs = [
+        'Curando tu estética...',
+        'Componiendo el collage 2027...',
+        'Sincronizando tu ritmo semanal...'
+      ];
+      const el = $('load-msg');
+      const bar = $('load-bar');
+      el.textContent = msgs[0];
+      el.style.opacity = 1;
+      bar.style.width = '18%';
+      [1, 2].forEach(i => setTimeout(() => {
+        el.style.opacity = 0;
+        bar.style.width = i === 1 ? '62%' : '100%';
+        setTimeout(() => { el.textContent = msgs[i]; el.style.opacity = 1; }, 280);
+      }, i * 850));
+      setTimeout(() => renderDash(true), 2550);
+    };
+
+    $('replay-anim').onclick = () => {
+      renderBoard(true);
+      toast('Reproduciendo ensamblaje 2027');
+    };
+
+    $('edit').onclick = () => { renderBuilder(); showView('v-build'); };
+    $('who').onclick = () => { $('name').value = S.name; showView('v-welcome'); };
+    $('ics').onclick = exportICS;
+    $('story-btn').onclick = exportStory;
+    $('sound-toggle').onclick = () => { S.sound = !S.sound; save(); updateSoundBtn(); playClick(720); toast(S.sound ? 'Sonido táctil activado' : 'Sonido táctil desactivado'); };
+    $('checkin-close').onclick = () => { $('checkin-banner').hidden = true; S.closed = new Date().toDateString(); save(); };
+    $('more').onclick = () => $('more').setAttribute('aria-expanded', document.querySelector('.acts').classList.toggle('open'));
+    $('focus-toggle').onclick = () => { focusPaused = !focusPaused; if (!focusPaused) focusEnd = Date.now() + focusSecs * 1000; $('focus-toggle').textContent = focusPaused ? 'Reanudar' : 'Pausar'; };
+    $('focus-exit').onclick = () => { clearInterval(focusInterval); $('focus-overlay').classList.remove('open'); };
+
+    /* Giroscopio en Safari para que el 2027 reaccione al inclinar el iPhone */
+    window.addEventListener('deviceorientation', e => {
+      const cy = document.querySelector('.center-year');
+      if (!cy || e.beta == null || e.gamma == null) return;
+      const rx = Math.max(-8, Math.min(8, (e.beta - 45) * 0.16));
+      const ry = Math.max(-8, Math.min(8, e.gamma * 0.16));
+      cy.style.setProperty('--gy-x', (-rx).toFixed(1) + 'deg');
+      cy.style.setProperty('--gy-y', ry.toFixed(1) + 'deg');
+    });
+
+    $('collage-stage').addEventListener('click', () => {
+      const D = window.DeviceOrientationEvent;
+      if (D && typeof D.requestPermission === 'function') D.requestPermission().catch(() => {});
+    }, { once: true });
+
+    $('toggle-add').onclick = () => $('custom-form').classList.toggle('open');
+    $('reset-week').onclick = e => {
+      if (!armed(e.currentTarget)) return;
+      S.done[wk] = {};
+      save();
+      renderWeek();
+      updateProgress();
+      toast('Semana reiniciada');
+    };
+    $('custom-form').onsubmit = e => {
+      e.preventDefault();
+      const label = $('ct-label').value.trim();
+      if (!label) return;
+      S.custom = S.custom || [];
+      S.custom.push({
+        id: 'c' + Date.now(),
+        label,
+        day: +$('ct-day').value,
+        freq: $('ct-freq').value
+      });
+      save();
+      e.target.reset();
+      $('custom-form').classList.remove('open');
+      renderWeek();
+      updateProgress();
+      toast('Tarea añadida a tu semana');
+    };
+
+    $('prev-card').onclick = () => scrollToCard(activeIdx - 1);
+    $('next-card').onclick = () => scrollToCard(activeIdx + 1);
+
+    let rafScroll = null;
+    $('board-track').addEventListener('scroll', () => {
+      if (rafScroll) return;
+      rafScroll = requestAnimationFrame(() => { updateFocus(); rafScroll = null; });
+    }, { passive: true });
+
+    /* 3D tilt magnético y glow radial en desktop */
+    $('board-track').addEventListener('mousemove', e => {
+      const card = e.target.closest('.v-card.is-focus');
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      const y = (e.clientY - r.top) / r.height;
+      card.style.setProperty('--rx', (-(y - 0.5) * 7).toFixed(2) + 'deg');
+      card.style.setProperty('--ry', ((x - 0.5) * 7).toFixed(2) + 'deg');
+      card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+      card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+    });
+    $('board-track').addEventListener('mouseleave', () => {
+      document.querySelectorAll('.v-card').forEach(c => {
+        c.style.setProperty('--rx', '0deg');
+        c.style.setProperty('--ry', '0deg');
+      });
+    });
+
+    /* Drag & Drop para reordenar objetivos */
+    $('board-track').addEventListener('dragstart', e => {
+      const c = e.target.closest('.v-card');
+      if (!c) return;
+      dragId = c.dataset.goal;
+      c.classList.add('dragging');
+    });
+    $('board-track').addEventListener('dragend', e => {
+      const c = e.target.closest('.v-card');
+      if (c) c.classList.remove('dragging');
+      dragId = null;
+    });
+    $('board-track').addEventListener('dragover', e => e.preventDefault());
+    $('board-track').addEventListener('drop', e => {
+      e.preventDefault();
+      const target = e.target.closest('.v-card');
+      if (!target || !dragId || target.dataset.goal === dragId) return;
+      const from = S.goals.findIndex(g => g.id === dragId);
+      const to = S.goals.findIndex(g => g.id === target.dataset.goal);
+      if (from < 0 || to < 0) return;
+      const [item] = S.goals.splice(from, 1);
+      S.goals.splice(to, 0, item);
+      save();
+      renderBoard(false);
+    });
+
+    /* Delegación de clics */
+    document.addEventListener('click', e => {
+      const q = s => e.target.closest(s);
+      let el;
+      if ((el = q('[data-size]'))) {
+        e.stopPropagation();
+        const g = S.goals.find(x => x.id === el.dataset.size);
+        if (g) { g.featured = !g.featured; save(); renderBoard(false); }
+      } else if ((el = q('[data-move]'))) {
+        e.stopPropagation();
+        const idx = S.goals.findIndex(x => x.id === el.dataset.move);
+        if (idx >= 0 && S.goals.length > 1) {
+          const next = (idx + 1) % S.goals.length;
+          [S.goals[idx], S.goals[next]] = [S.goals[next], S.goals[idx]];
+          save();
+          activeIdx = next;
+          renderBoard(false);
+        }
+      } else if ((el = q('[data-deltask]'))) {
+        if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Confirmar'; return; }
+        const id = el.dataset.deltask;
+        S.custom = S.custom.filter(c => c.id !== id);
+        if (S.done[wk]) delete S.done[wk][id];
+        save();
+        renderWeek();
+        updateProgress();
+        toast('Tarea eliminada');
+      } else if ((el = q('[data-id]'))) {
+        const id = el.dataset.id;
+        const w = S.done[wk] = S.done[wk] || {};
+        w[id] = !w[id];
+        save();
+        playClick(w[id] ? 780 : 480);
+        document.querySelectorAll(`[data-id="${id}"]`).forEach(x => {
+          x.classList.toggle('done', w[id]);
+          x.setAttribute('aria-pressed', w[id]);
+        });
+        updateProgress();
+      } else if ((el = q('[data-theme-set]'))) {
+        applyTheme(el.dataset.themeSet);
+        save();
+        playClick(580);
+      } else if ((el = q('[data-focus]'))) {
+        closeModal();
+        startFocus(el.dataset.focus);
+      } else if (q('#capsule-save')) {
+        const txt = $('capsule-text') && $('capsule-text').value.trim();
+        if (!txt) return toast('Escribe unas palabras primero.');
+        S.capsule = txt;
+        save();
+        renderCapsule();
+        toast('Cápsula sellada hasta diciembre 2027');
+      } else if ((el = q('[data-edit]'))) {
+        const g = S.goals.find(x => x.id === el.dataset.edit);
+        if (g) {
+          editingId = g.id;
+          $('t').value = g.title;
+          $('d').value = g.desc || '';
+          $('f').value = g.freq || 'Mañana';
+          $('url').value = g.img && !g.img.startsWith('data:') ? g.img : '';
+          $('submit-goal').textContent = 'Guardar cambios';
+          $('cancel-edit').hidden = false;
+          $('t').focus();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } else if ((el = q('[data-del]'))) {
+        if (!armed(el)) return;
+        S.goals = S.goals.filter(g => g.id !== el.dataset.del);
+        if (editingId === el.dataset.del) $('cancel-edit').click();
+        save();
+        renderBuilder();
+      } else if ((el = q('[data-goal]'))) {
+        openModal(el.dataset.goal);
+      } else if ((el = q('[data-tab]'))) {
+        switchTab(+el.dataset.tab);
+      } else if ((el = q('[data-day]'))) {
+        selectedDay = +el.dataset.day;
+        renderWeek();
+      } else if ((el = q('[data-dot]'))) {
+        scrollToCard(+el.dataset.dot);
+      } else if (q('#close-modal') || e.target.id === 'modal') {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { closeModal(); $('focus-exit').click(); }
+      if (e.key === 'Enter' && e.target.dataset && e.target.dataset.goal) openModal(e.target.dataset.goal);
+    });
+
+    setInterval(() => {
+      const n = stamp(monday());
+      if (n !== wk) { wk = n; renderWeek(); updateProgress(); }
+    }, 60000);
+
+    window.addEventListener('resize', () => {
+      if (!$('sec-board').hidden) updateFocus();
+    });
+
+    /* Inicio */
+    S.name && S.ready && S.goals.length
+      ? renderDash(false)
+      : S.name
+        ? (renderBuilder(), showView('v-build'))
+        : showView('v-welcome');
+  </script>
+</body>
+</html>
